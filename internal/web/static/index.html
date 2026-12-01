@@ -221,6 +221,85 @@
       gap: 12px;
     }
 
+    .upload-progress {
+      display: none;
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      text-align: left;
+      cursor: default;
+    }
+
+    .upload-progress.active {
+      display: block;
+    }
+
+    .upload-progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .upload-progress-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .upload-progress-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .upload-progress-bytes {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .upload-progress-percent {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      min-width: 36px;
+      text-align: right;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background-color: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background-color: var(--accent);
+      border-radius: 999px;
+      transition: width 0.12s ease-out, background-color 0.2s ease;
+    }
+
+    .progress-fill.success {
+      background-color: var(--success);
+    }
+
+    .progress-fill.error {
+      background-color: var(--danger);
+    }
+
     .table-container {
       background-color: var(--surface);
       border: 1px solid var(--border);
@@ -512,7 +591,20 @@
 
       .auth-bar button {
         flex-shrink: 0;
-        padding: 7px 16px;
+        padding: 7px 12px;
+      }
+
+      .upload-progress-header {
+        align-items: flex-start;
+      }
+
+      .upload-progress-label {
+        flex-basis: 100%;
+      }
+
+      .upload-progress-meta {
+        width: 100%;
+        justify-content: space-between;
       }
 
       .upload-card {
@@ -574,7 +666,8 @@
         <div class="auth-bar">
           <label for="cdnPassword">Password:</label>
           <input type="password" id="cdnPassword" placeholder="Enter password" aria-label="Password" onkeydown="if(event.key==='Enter') savePassword()" />
-          <button class="btn btn-secondary" onclick="savePassword()">Save</button>
+          <button type="button" class="btn btn-secondary" onclick="savePassword()">Save</button>
+          <button type="button" class="btn btn-danger" id="logoutBtn" onclick="logout()" style="display: none;" aria-label="Logout and clear saved password">Logout</button>
         </div>
         <button class="btn btn-secondary btn-icon theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" aria-label="Toggle theme" title="Toggle light/dark theme">
           <svg id="themeIconSun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
@@ -603,7 +696,20 @@
           <label style="font-size: 12px; color: var(--text-muted);" for="customPath">Upload path:</label>
           <input type="text" id="customPath" placeholder="assets/images/ (optional)" style="width: 220px;" />
           <input type="file" id="fileInput" multiple style="display: none;" onchange="handleBatchUpload(this.files)" />
-          <button class="btn btn-secondary" onclick="document.getElementById('fileInput').click()">Select File</button>
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('fileInput').click()">Select File</button>
+        </div>
+        <div class="upload-progress" id="uploadProgressContainer" onclick="event.stopPropagation()" aria-live="polite">
+          <div class="upload-progress-header">
+            <span class="upload-progress-label" id="uploadProgressLabel">Uploading...</span>
+            <div class="upload-progress-meta">
+              <span class="upload-progress-bytes" id="uploadProgressBytes">0 B / 0 B</span>
+              <span class="upload-progress-percent" id="uploadProgressPercent">0%</span>
+              <button type="button" class="btn btn-danger btn-small" id="cancelUploadBtn" onclick="cancelUpload()">Cancel</button>
+            </div>
+          </div>
+          <div class="progress-track" role="progressbar" id="uploadProgressTrack" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="progress-fill" id="uploadProgressFill"></div>
+          </div>
         </div>
       </div>
 
@@ -721,13 +827,38 @@
     let activePassword = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("cdn_api_key") || "";
     document.getElementById("cdnPassword").value = activePassword;
 
+    function updateAuthUI() {
+      const logoutBtn = document.getElementById("logoutBtn");
+      if (logoutBtn) {
+        logoutBtn.style.display = activePassword ? "inline-flex" : "none";
+      }
+    }
+
     function savePassword() {
       activePassword = document.getElementById("cdnPassword").value.trim();
-      localStorage.setItem(STORAGE_KEY, activePassword);
+      if (activePassword) {
+        localStorage.setItem(STORAGE_KEY, activePassword);
+      } else {
+        localStorage.removeItem(STORAGE_KEY);
+      }
       localStorage.removeItem("cdn_api_key");
-      showToast("Password saved");
+      updateAuthUI();
+      showToast(activePassword ? "Password saved" : "Password cleared");
       loadFiles();
     }
+
+    function logout() {
+      activePassword = "";
+      document.getElementById("cdnPassword").value = "";
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem("cdn_api_key");
+      hostedFiles = [];
+      updateAuthUI();
+      showToast("Logged out — password cleared");
+      loadFiles();
+    }
+
+    updateAuthUI();
 
     function showToast(msg) {
       const toast = document.getElementById("toast");
@@ -796,6 +927,15 @@
       const tbody = document.getElementById("filesTableBody");
       try {
         const res = await fetch("/api/files", { headers: getHeaders() });
+        if (res.status === 401) {
+          hostedFiles = [];
+          const msg = activePassword
+            ? "Unauthorized: Invalid password."
+            : "Authentication required. Enter your password above.";
+          const tone = activePassword ? "var(--danger)" : "var(--text-muted)";
+          tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: ${tone}; padding: 24px;">${msg}</td></tr>`;
+          return;
+        }
         if (!res.ok) {
           throw new Error(`Failed to fetch files (Status ${res.status})`);
         }
@@ -807,55 +947,227 @@
       }
     }
 
+    let activeUploadXHR = null;
+    let uploadCancelled = false;
+    let isUploading = false;
+    let progressHideTimer = null;
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes <= 0) return "0 B";
+      const units = ["B", "KB", "MB", "GB"];
+      const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+      const value = bytes / Math.pow(1024, i);
+      return `${i === 0 ? value : value.toFixed(1)} ${units[i]}`;
+    }
+
+    function setProgressUI({ label, loaded, total, pct, state = "active" }) {
+      const container = document.getElementById("uploadProgressContainer");
+      const labelEl = document.getElementById("uploadProgressLabel");
+      const bytesEl = document.getElementById("uploadProgressBytes");
+      const percentEl = document.getElementById("uploadProgressPercent");
+      const trackEl = document.getElementById("uploadProgressTrack");
+      const fillEl = document.getElementById("uploadProgressFill");
+      const cancelBtn = document.getElementById("cancelUploadBtn");
+      if (!container || !fillEl) return;
+
+      if (progressHideTimer) {
+        clearTimeout(progressHideTimer);
+        progressHideTimer = null;
+      }
+
+      container.classList.add("active");
+      labelEl.textContent = label;
+      bytesEl.textContent = `${formatBytes(loaded)} / ${formatBytes(total)}`;
+      percentEl.textContent = `${pct}%`;
+      trackEl.setAttribute("aria-valuenow", String(pct));
+      fillEl.style.width = `${pct}%`;
+      fillEl.classList.remove("success", "error");
+      if (state === "success") fillEl.classList.add("success");
+      if (state === "error") fillEl.classList.add("error");
+      if (cancelBtn) {
+        cancelBtn.style.display = state === "active" ? "inline-flex" : "none";
+      }
+    }
+
+    function hideProgressUI(delayMs = 0) {
+      const container = document.getElementById("uploadProgressContainer");
+      const fillEl = document.getElementById("uploadProgressFill");
+      if (!container) return;
+      if (progressHideTimer) {
+        clearTimeout(progressHideTimer);
+        progressHideTimer = null;
+      }
+      const reset = () => {
+        container.classList.remove("active");
+        if (fillEl) {
+          fillEl.style.width = "0%";
+          fillEl.classList.remove("success", "error");
+        }
+      };
+      if (delayMs > 0) {
+        progressHideTimer = setTimeout(reset, delayMs);
+      } else {
+        reset();
+      }
+    }
+
+    function cancelUpload() {
+      uploadCancelled = true;
+      if (activeUploadXHR) {
+        activeUploadXHR.abort();
+      }
+    }
+
+    function uploadFileWithProgress(formData, onProgress) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        activeUploadXHR = xhr;
+        xhr.open("POST", "/api/upload", true);
+        if (activePassword) {
+          xhr.setRequestHeader("X-CDN-Password", activePassword);
+        }
+
+        xhr.upload.addEventListener("progress", e => {
+          if (e.lengthComputable && onProgress) {
+            onProgress(e.loaded, e.total);
+          }
+        });
+
+        xhr.addEventListener("load", () => {
+          activeUploadXHR = null;
+          let result = {};
+          try {
+            result = JSON.parse(xhr.responseText || "{}");
+          } catch (_) {}
+          if (xhr.status >= 200 && xhr.status < 300) {
+            resolve(result);
+          } else {
+            reject(new Error(result.error || `Upload failed (${xhr.status})`));
+          }
+        });
+
+        xhr.addEventListener("error", () => {
+          activeUploadXHR = null;
+          reject(new Error("Network error during upload"));
+        });
+
+        xhr.addEventListener("abort", () => {
+          activeUploadXHR = null;
+          const err = new Error("Upload cancelled");
+          err.isCancelled = true;
+          reject(err);
+        });
+
+        xhr.send(formData);
+      });
+    }
+
     async function handleBatchUpload(files) {
       if (!files || files.length === 0) return;
+      if (isUploading) {
+        showToast("Upload already in progress");
+        return;
+      }
+
       const fileList = Array.from(files);
       const total = fileList.length;
+      const totalBatchBytes = fileList.reduce((acc, f) => acc + (f.size || 0), 0);
       const customPath = document.getElementById("customPath").value.trim();
 
+      isUploading = true;
+      uploadCancelled = false;
+      let completedBytes = 0;
       let succeeded = 0;
       let failed = 0;
 
-      for (let i = 0; i < total; i++) {
-        const file = fileList[i];
-        let targetPath = file.name;
-        if (customPath) {
-          targetPath = customPath.endsWith("/") ? customPath + file.name : customPath + "/" + file.name;
-        }
+      try {
+        for (let i = 0; i < total; i++) {
+          if (uploadCancelled) break;
 
-        showToast(total > 1 ? `Uploading (${i + 1}/${total}): ${file.name}...` : `Uploading ${file.name}...`);
-
-        const formData = new FormData();
-        formData.append("file", file);
-        formData.append("path", targetPath);
-
-        try {
-          const res = await fetch("/api/upload", {
-            method: "POST",
-            headers: getHeaders(),
-            body: formData
-          });
-          const result = await res.json();
-          if (!res.ok) {
-            throw new Error(result.error || "Upload failed");
+          const file = fileList[i];
+          const fileSize = file.size || 0;
+          let targetPath = file.name;
+          if (customPath) {
+            targetPath = customPath.endsWith("/") ? customPath + file.name : customPath + "/" + file.name;
           }
-          succeeded++;
-        } catch (err) {
-          failed++;
-          showToast(`Error on ${file.name}: ${err.message}`);
+
+          const prefixLabel = total > 1 ? `Uploading (${i + 1}/${total}): ${file.name}` : `Uploading: ${file.name}`;
+          setProgressUI({
+            label: prefixLabel,
+            loaded: completedBytes,
+            total: totalBatchBytes,
+            pct: totalBatchBytes > 0 ? Math.min(99, Math.round((completedBytes / totalBatchBytes) * 100)) : 0,
+            state: "active"
+          });
+
+          const formData = new FormData();
+          formData.append("file", file);
+          formData.append("path", targetPath);
+
+          try {
+            await uploadFileWithProgress(formData, (loaded, xhrTotal) => {
+              const effectiveTotal = fileSize > 0 ? fileSize : xhrTotal;
+              const clampedLoaded = Math.min(loaded, effectiveTotal);
+              const aggregateLoaded = completedBytes + clampedLoaded;
+              const pct = totalBatchBytes > 0
+                ? Math.min(100, Math.round((aggregateLoaded / totalBatchBytes) * 100))
+                : (xhrTotal > 0 ? Math.min(100, Math.round((loaded / xhrTotal) * 100)) : 0);
+
+              setProgressUI({
+                label: prefixLabel,
+                loaded: aggregateLoaded,
+                total: totalBatchBytes > 0 ? totalBatchBytes : xhrTotal,
+                pct,
+                state: "active"
+              });
+            });
+            succeeded++;
+          } catch (err) {
+            if (err && err.isCancelled) {
+              uploadCancelled = true;
+              break;
+            }
+            failed++;
+            showToast(`Error on ${file.name}: ${err.message}`);
+          }
+
+          completedBytes += fileSize;
         }
-      }
 
-      if (failed === 0) {
-        showToast(total === 1 ? "Uploaded successfully" : `Successfully uploaded ${succeeded} files`);
-      } else {
-        showToast(`Batch completed: ${succeeded} uploaded, ${failed} failed`);
+        if (uploadCancelled) {
+          hideProgressUI(0);
+          showToast(succeeded > 0 ? `Cancelled (${succeeded} uploaded before abort)` : "Upload cancelled");
+        } else if (failed === 0) {
+          setProgressUI({
+            label: total === 1 ? `Uploaded: ${fileList[0].name}` : `Uploaded ${succeeded} files`,
+            loaded: totalBatchBytes,
+            total: totalBatchBytes,
+            pct: 100,
+            state: "success"
+          });
+          hideProgressUI(1000);
+          showToast(total === 1 ? "Uploaded successfully" : `Successfully uploaded ${succeeded} files`);
+        } else {
+          setProgressUI({
+            label: `Batch finished (${succeeded} uploaded, ${failed} failed)`,
+            loaded: completedBytes,
+            total: totalBatchBytes,
+            pct: totalBatchBytes > 0 ? Math.round((completedBytes / totalBatchBytes) * 100) : 100,
+            state: "error"
+          });
+          hideProgressUI(1800);
+          showToast(`Batch completed: ${succeeded} uploaded, ${failed} failed`);
+        }
+      } finally {
+        isUploading = false;
+        activeUploadXHR = null;
+        if (!uploadCancelled && failed === 0) {
+          document.getElementById("customPath").value = "";
+        }
+        const fileInput = document.getElementById("fileInput");
+        if (fileInput) fileInput.value = "";
+        loadFiles();
       }
-
-      document.getElementById("customPath").value = "";
-      const fileInput = document.getElementById("fileInput");
-      if (fileInput) fileInput.value = "";
-      loadFiles();
     }
 
     async function deleteFile(path) {
