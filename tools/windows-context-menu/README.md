@@ -10,7 +10,7 @@ This tool integrates Simple Static CDN into the native Windows File Explorer rig
 - **Automatic Clipboard Copy:** The public URL returned by the CDN is immediately copied to your clipboard.
 - **Windows Notifications:** Displays a native balloon tip/notification with the uploaded file name and public CDN URL.
 - **No Administrator Privileges Required:** Installs directly under `HKEY_CURRENT_USER\Software\Classes`, requiring zero UAC prompts or admin rights.
-- **Flexible Configuration:** Server URL and `X-API-Key` are stored in `%USERPROFILE%\.simple-cdn\config.json`.
+- **Flexible Configuration:** Server URL and custom CDN password are stored in `%USERPROFILE%\.simple-cdn\config.json`.
 
 ---
 
@@ -35,13 +35,13 @@ Edit `%USERPROFILE%\.simple-cdn\config.json` to match your deployed CDN instance
 ```json
 {
   "api_url": "https://cdn.yourdomain.com",
-  "api_key": "your-secret-api-key",
+  "password": "your-custom-password",
   "copy_to_clipboard": true
 }
 ```
 
 - `api_url`: The base URL of your CDN server (local or production domain).
-- `api_key`: The secret key matching your `CDN_API_KEY`.
+- `password`: Your custom password matching `CDN_PASSWORD`.
 - `copy_to_clipboard`: Automatically copy the returned file URL to your clipboard upon upload (`true` or `false`).
 
 ---

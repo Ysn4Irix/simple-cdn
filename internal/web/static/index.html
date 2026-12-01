@@ -572,9 +572,9 @@
       </div>
       <div class="header-actions">
         <div class="auth-bar">
-          <label for="apiKey">API Key:</label>
-          <input type="password" id="apiKey" placeholder="Enter X-API-Key" aria-label="API Key" />
-          <button class="btn btn-secondary" onclick="saveApiKey()">Save</button>
+          <label for="cdnPassword">Password:</label>
+          <input type="password" id="cdnPassword" placeholder="Enter password" aria-label="Password" onkeydown="if(event.key==='Enter') savePassword()" />
+          <button class="btn btn-secondary" onclick="savePassword()">Save</button>
         </div>
         <button class="btn btn-secondary btn-icon theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" aria-label="Toggle theme" title="Toggle light/dark theme">
           <svg id="themeIconSun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
@@ -717,14 +717,15 @@
       });
     }
 
-    const STORAGE_KEY = "cdn_api_key";
-    let activeApiKey = localStorage.getItem(STORAGE_KEY) || "";
-    document.getElementById("apiKey").value = activeApiKey;
+    const STORAGE_KEY = "cdn_password";
+    let activePassword = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("cdn_api_key") || "";
+    document.getElementById("cdnPassword").value = activePassword;
 
-    function saveApiKey() {
-      activeApiKey = document.getElementById("apiKey").value.trim();
-      localStorage.setItem(STORAGE_KEY, activeApiKey);
-      showToast("API Key saved");
+    function savePassword() {
+      activePassword = document.getElementById("cdnPassword").value.trim();
+      localStorage.setItem(STORAGE_KEY, activePassword);
+      localStorage.removeItem("cdn_api_key");
+      showToast("Password saved");
       loadFiles();
     }
 
@@ -737,8 +738,8 @@
 
     function getHeaders(extra = {}) {
       const headers = { ...extra };
-      if (activeApiKey) {
-        headers["X-API-Key"] = activeApiKey;
+      if (activePassword) {
+        headers["X-CDN-Password"] = activePassword;
       }
       return headers;
     }

@@ -26,7 +26,7 @@ export CDN_PORT="${TEST_PORT}"
 export CDN_HOST="127.0.0.1"
 export CDN_STORAGE_DIR="${TEST_STORAGE}"
 export CDN_BASE_URL="http://127.0.0.1:${TEST_PORT}"
-export CDN_API_KEY="verify-test-key-999"
+export CDN_PASSWORD="verify-test-password-999"
 export CDN_SECRET_KEY="verify-secret-sign-key"
 export CDN_ALLOWED_REFERRERS="trusted.com,*.company.org"
 
@@ -63,7 +63,7 @@ echo "OK (200, healthy)"
 echo -n "  -> Testing file upload via /api/upload... "
 echo -n "The quick brown fox jumps over the lazy dog." > .sample-verify.txt
 UPLOAD_JSON=$(curl -s -X POST "http://127.0.0.1:${TEST_PORT}/api/upload" \
-    -H "X-API-Key: verify-test-key-999" \
+    -H "X-CDN-Password: verify-test-password-999" \
     -F "path=documents/sample.txt" \
     -F "file=@.sample-verify.txt")
 
@@ -109,7 +109,7 @@ echo "OK (Content-Encoding: gzip)"
 # Check G: Signed URL
 echo -n "  -> Testing HMAC-SHA256 Signed URLs... "
 SIGN_RES=$(curl -s -X POST "http://127.0.0.1:${TEST_PORT}/api/sign-url" \
-    -H "X-API-Key: verify-test-key-999" \
+    -H "X-CDN-Password: verify-test-password-999" \
     -H "Content-Type: application/json" \
     -d '{"path":"documents/sample.txt","ttl_seconds":60}')
 
@@ -141,7 +141,7 @@ echo "OK (Leech: 403, Trusted: 200)"
 # Check I: Cache Purge
 echo -n "  -> Testing Cache Purge API (/api/purge)... "
 PURGE_CODE=$(curl -s -o /dev/null -w "%{http_code}" -X POST "http://127.0.0.1:${TEST_PORT}/api/purge" \
-    -H "X-API-Key: verify-test-key-999" \
+    -H "X-CDN-Password: verify-test-password-999" \
     -H "Content-Type: application/json" \
     -d '{"path":"*"}')
 if [ "${PURGE_CODE}" != "200" ]; then
@@ -153,7 +153,7 @@ echo "OK (Cache Invalidation)"
 # Check J: File Deletion
 echo -n "  -> Testing File Deletion (/api/files/documents/sample.txt)... "
 DEL_CODE=$(curl -s -o /dev/null -w "%{http_code}" -X DELETE "http://127.0.0.1:${TEST_PORT}/api/files/documents/sample.txt" \
-    -H "X-API-Key: verify-test-key-999")
+    -H "X-CDN-Password: verify-test-password-999")
 AFTER_DEL_CODE=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:${TEST_PORT}/files/documents/sample.txt")
 if [ "${DEL_CODE}" != "200" ] || [ "${AFTER_DEL_CODE}" != "404" ]; then
     echo "FAILED (Delete: ${DEL_CODE}, After: ${AFTER_DEL_CODE})"

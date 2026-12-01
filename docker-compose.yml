@@ -17,7 +17,7 @@ services:
       - CDN_MAX_UPLOAD_SIZE_MB=${CDN_MAX_UPLOAD_SIZE_MB:-100}
       - CDN_CACHE_CONTROL=${CDN_CACHE_CONTROL:-public, max-age=60}
       - CDN_ENABLE_GZIP=true
-      - CDN_API_KEY=${CDN_API_KEY:-cdn-secret-api-key-change-me}
+      - CDN_PASSWORD=${CDN_PASSWORD:-${CDN_API_KEY:-cdn-secret-password-change-me}}
       - CDN_SECRET_KEY=${CDN_SECRET_KEY:-hmac-signing-secret-change-me}
       - CDN_REQUIRE_SIGNED_URLS=${CDN_REQUIRE_SIGNED_URLS:-false}
       - CDN_ALLOWED_REFERRERS=${CDN_ALLOWED_REFERRERS:-}

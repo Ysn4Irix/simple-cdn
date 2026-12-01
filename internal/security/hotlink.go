@@ -66,7 +66,7 @@ func CORSMiddleware(allowedOrigins []string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", origins)
 		w.Header().Set("Access-Control-Allow-Methods", "GET, HEAD, POST, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Range, Content-Type, Authorization, X-API-Key, If-None-Match")
+		w.Header().Set("Access-Control-Allow-Headers", "Range, Content-Type, Authorization, X-CDN-Password, X-API-Key, If-None-Match")
 		w.Header().Set("Access-Control-Expose-Headers", "Content-Length, Content-Range, ETag, Accept-Ranges")
 
 		if r.Method == http.MethodOptions {

@@ -19,7 +19,7 @@ A high-performance, self-hosted, single-node static CDN built in pure Go. It del
   - **CORS Support:** Configurable allowed origins, exposed streaming headers, and automated preflight handling.
   - **Safe Path Resolution:** Strict path traversal protection (`filepath.Clean`, boundary checks, null-byte rejection).
 - **Management & Ingestion:**
-  - **REST API:** Authenticated via `X-API-Key` or `Authorization: Bearer <key>` for uploading, listing, deleting, signing URLs, and cache purging.
+  - **REST API:** Authenticated via a custom password (`X-CDN-Password`, `Authorization: Bearer <password>`, or legacy `X-API-Key`) for uploading, listing, deleting, signing URLs, and cache purging.
   - **Embedded Web Dashboard:** Single-page dashboard with global drag-and-drop file uploads across the entire viewport, sequential multi-file batch processing, and light/dark mode theme toggle, embedded directly in the binary via `embed.FS` (`http://localhost:8080/`).
   - **Windows Explorer Integration:** Right-click context menu integration for Windows PCs to upload files directly via the REST API and auto-copy the URL to the clipboard.
   - **Healthcheck Endpoint:** Unauthenticated `/healthz` and `/health` endpoints for Docker, Traefik, and Dokploy.
@@ -41,7 +41,7 @@ A high-performance, self-hosted, single-node static CDN built in pure Go. It del
    - **Mount Path:** `/data`
 5. Under **Environment**, configure:
    - `CDN_BASE_URL=https://your-domain.com`
-   - `CDN_API_KEY=your-secure-random-api-key`
+   - `CDN_PASSWORD=your-custom-password`
    - `CDN_SECRET_KEY=your-secure-hmac-secret`
 6. Click **Deploy**. The built-in `HEALTHCHECK` will report health status to Dokploy.
 
@@ -98,7 +98,7 @@ To enable right-clicking any file in Windows File Explorer and uploading it dire
 powershell -ExecutionPolicy Bypass -File .\tools\windows-context-menu\install.ps1
 ```
 
-Configure your server URL and API key in `%USERPROFILE%\.simple-cdn\config.json`. See [Windows Context Menu Documentation](file:///c:/Users/lenovo/Desktop/Projects/antigravity/simple-cdn/tools/windows-context-menu/README.md) for complete options.
+Configure your server URL and custom password in `%USERPROFILE%\.simple-cdn\config.json`. See [Windows Context Menu Documentation](file:///c:/Users/lenovo/Desktop/Projects/antigravity/simple-cdn/tools/windows-context-menu/README.md) for complete options.
 
 ---
 
@@ -115,7 +115,7 @@ Configuration can be supplied via a JSON configuration file (set `CONFIG_PATH=/p
 | `CDN_MAX_UPLOAD_SIZE_MB` | `max_upload_size_mb` | `100` | Maximum upload size in megabytes |
 | `CDN_CACHE_CONTROL` | `cache_control` | `public, max-age=60` | Default HTTP Cache-Control header (e.g. `public, max-age=60` or `no-cache`) |
 | `CDN_ENABLE_GZIP` | `enable_gzip` | `true` | Enable on-the-fly Gzip compression |
-| `CDN_API_KEY` | `api_key` | `cdn-secret-api-key-change-me` | Secret API key for REST endpoints |
+| `CDN_PASSWORD` | `password` | `cdn-secret-password-change-me` | Custom password for dashboard and REST endpoints (falls back to `CDN_API_KEY`) |
 | `CDN_SECRET_KEY` | `secret_key` | `hmac-signing-secret-change-me` | Secret key for HMAC-SHA256 signed URLs |
 | `CDN_REQUIRE_SIGNED_URLS` | `require_signed_urls` | `false` | When true, all file delivery requires a valid signature |
 | `CDN_ALLOWED_REFERRERS` | `allowed_referrers` | `[]` | Comma-separated list of allowed domains (e.g. `mysite.com,*.mysite.com`) |
@@ -127,14 +127,14 @@ Configuration can be supplied via a JSON configuration file (set `CONFIG_PATH=/p
 
 ## REST API Reference
 
-All management endpoints require authentication via the `X-API-Key: <key>` header or `Authorization: Bearer <key>`.
+All management endpoints require authentication via the `X-CDN-Password: <password>` header or `Authorization: Bearer <password>` (legacy `X-API-Key` is also accepted).
 
 ### Upload File
 
 ```http
 POST /api/upload
 Content-Type: multipart/form-data
-X-API-Key: your-api-key
+X-CDN-Password: your-custom-password
 
 Form fields:
 - file: (binary data)
@@ -158,14 +158,14 @@ Form fields:
 
 ```http
 GET /api/files?prefix=documents/
-X-API-Key: your-api-key
+X-CDN-Password: your-custom-password
 ```
 
 ### Delete File
 
 ```http
 DELETE /api/files/documents/report.pdf
-X-API-Key: your-api-key
+X-CDN-Password: your-custom-password
 ```
 
 ### Generate Signed URL
@@ -173,7 +173,7 @@ X-API-Key: your-api-key
 ```http
 POST /api/sign-url
 Content-Type: application/json
-X-API-Key: your-api-key
+X-CDN-Password: your-custom-password
 
 {
   "path": "documents/report.pdf",
@@ -195,7 +195,7 @@ X-API-Key: your-api-key
 ```http
 POST /api/purge
 Content-Type: application/json
-X-API-Key: your-api-key
+X-CDN-Password: your-custom-password
 
 {
   "path": "*"

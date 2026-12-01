@@ -57,11 +57,11 @@ func TestLoadWithJSONFile(t *testing.T) {
 
 func TestLoadWithEnvOverrides(t *testing.T) {
 	os.Setenv("CDN_PORT", "7777")
-	os.Setenv("CDN_API_KEY", "custom-api-key")
+	os.Setenv("CDN_PASSWORD", "custom-secret-password")
 	os.Setenv("CDN_ALLOWED_REFERRERS", "example.com, test.org")
 	defer func() {
 		os.Unsetenv("CDN_PORT")
-		os.Unsetenv("CDN_API_KEY")
+		os.Unsetenv("CDN_PASSWORD")
 		os.Unsetenv("CDN_ALLOWED_REFERRERS")
 	}()
 
@@ -73,11 +73,24 @@ func TestLoadWithEnvOverrides(t *testing.T) {
 	if cfg.Port != 7777 {
 		t.Errorf("expected port 7777 from env, got %d", cfg.Port)
 	}
-	if cfg.APIKey != "custom-api-key" {
-		t.Errorf("expected API key 'custom-api-key', got %s", cfg.APIKey)
+	if cfg.Password != "custom-secret-password" {
+		t.Errorf("expected password 'custom-secret-password', got %s", cfg.Password)
 	}
 	if len(cfg.AllowedReferrers) != 2 || cfg.AllowedReferrers[0] != "example.com" || cfg.AllowedReferrers[1] != "test.org" {
 		t.Errorf("unexpected allowed referrers: %v", cfg.AllowedReferrers)
+	}
+}
+
+func TestLoadLegacyAPIKeyFallback(t *testing.T) {
+	os.Setenv("CDN_API_KEY", "legacy-key-fallback")
+	defer os.Unsetenv("CDN_API_KEY")
+
+	cfg, err := Load("")
+	if err != nil {
+		t.Fatalf("unexpected load error: %v", err)
+	}
+	if cfg.Password != "legacy-key-fallback" {
+		t.Errorf("expected legacy fallback 'legacy-key-fallback', got %s", cfg.Password)
 	}
 }
 

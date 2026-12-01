@@ -105,20 +105,23 @@ func clientIP(r *http.Request) string {
 	return r.RemoteAddr
 }
 
-func AuthGuard(expectedKey string, next http.Handler) http.Handler {
+func AuthGuard(expectedPassword string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		key := r.Header.Get("X-API-Key")
-		if key == "" {
+		credential := r.Header.Get("X-CDN-Password")
+		if credential == "" {
+			credential = r.Header.Get("X-API-Key")
+		}
+		if credential == "" {
 			authHeader := r.Header.Get("Authorization")
 			if strings.HasPrefix(authHeader, "Bearer ") {
-				key = strings.TrimPrefix(authHeader, "Bearer ")
+				credential = strings.TrimPrefix(authHeader, "Bearer ")
 			}
 		}
 
-		if key == "" || subtle.ConstantTimeCompare([]byte(key), []byte(expectedKey)) != 1 {
+		if credential == "" || subtle.ConstantTimeCompare([]byte(credential), []byte(expectedPassword)) != 1 {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusUnauthorized)
-			w.Write([]byte(`{"error":"Unauthorized: Invalid or missing API Key"}`))
+			w.Write([]byte(`{"error":"Unauthorized: Invalid or missing password"}`))
 			return
 		}
 

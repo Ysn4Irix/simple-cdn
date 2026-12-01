@@ -6,7 +6,7 @@
   "max_upload_size_mb": 100,
   "cache_control": "public, max-age=60",
   "enable_gzip": true,
-  "api_key": "cdn-secret-api-key-change-me",
+  "password": "cdn-secret-password-change-me",
   "secret_key": "hmac-signing-secret-change-me",
   "require_signed_urls": false,
   "allowed_referrers": [],

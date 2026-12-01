@@ -43,7 +43,7 @@ $env:CDN_PORT = "$testPort"
 $env:CDN_HOST = "127.0.0.1"
 $env:CDN_STORAGE_DIR = $testStorage
 $env:CDN_BASE_URL = "http://127.0.0.1:$testPort"
-$env:CDN_API_KEY = "verify-test-key-999"
+$env:CDN_PASSWORD = "verify-test-password-999"
 $env:CDN_SECRET_KEY = "verify-secret-sign-key"
 $env:CDN_ALLOWED_REFERRERS = "trusted.com,*.company.org"
 
@@ -75,7 +75,7 @@ try {
     "The quick brown fox jumps over the lazy dog." | Out-File -FilePath $sampleFile -Encoding ascii -NoNewline
 
     $curlOutput = curl.exe -s -X POST "http://127.0.0.1:$testPort/api/upload" `
-        -H "X-API-Key: verify-test-key-999" `
+        -H "X-CDN-Password: verify-test-password-999" `
         -F "path=documents/sample.txt" `
         -F "file=@$sampleFile" | ConvertFrom-Json
 
@@ -125,7 +125,7 @@ try {
     Write-Host "  -> Testing HMAC-SHA256 Signed URLs..." -NoNewline
     $signRes = Invoke-RestMethod -Uri "http://127.0.0.1:$testPort/api/sign-url" `
         -Method Post `
-        -Headers @{"X-API-Key"="verify-test-key-999"} `
+        -Headers @{"X-CDN-Password"="verify-test-password-999"} `
         -ContentType "application/json" `
         -Body '{"path":"documents/sample.txt","ttl_seconds":60}'
 
@@ -159,7 +159,7 @@ try {
     Write-Host "  -> Testing Cache Purge API (/api/purge)..." -NoNewline
     $purgeOutput = Invoke-RestMethod -Uri "http://127.0.0.1:$testPort/api/purge" `
         -Method Post `
-        -Headers @{"X-API-Key"="verify-test-key-999"} `
+        -Headers @{"X-CDN-Password"="verify-test-password-999"} `
         -ContentType "application/json" `
         -Body '{"path":"*"}'
     if ($purgeOutput.status -ne "purged") {
@@ -171,7 +171,7 @@ try {
     Write-Host "  -> Testing File Deletion (/api/files/documents/sample.txt)..." -NoNewline
     $delOutput = Invoke-RestMethod -Uri "http://127.0.0.1:$testPort/api/files/documents/sample.txt" `
         -Method Delete `
-        -Headers @{"X-API-Key"="verify-test-key-999"}
+        -Headers @{"X-CDN-Password"="verify-test-password-999"}
     if ($delOutput.status -ne "deleted") {
         throw "Delete failed"
     }

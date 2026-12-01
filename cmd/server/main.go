@@ -40,7 +40,7 @@ func main() {
 	// API Mux with Auth Guard
 	apiMux := http.NewServeMux()
 	apiServer.RegisterRoutes(apiMux)
-	apiGuarded := security.AuthGuard(cfg.APIKey, apiMux)
+	apiGuarded := security.AuthGuard(cfg.Password, apiMux)
 
 	// Delivery Handler with Optional Signed URL Guard
 	deliveryGuarded := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

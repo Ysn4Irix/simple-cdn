@@ -15,7 +15,7 @@ type Config struct {
 	MaxUploadSizeMB   int64    `json:"max_upload_size_mb"`
 	CacheControl      string   `json:"cache_control"`
 	EnableGzip        bool     `json:"enable_gzip"`
-	APIKey            string   `json:"api_key"`
+	Password          string   `json:"password"`
 	SecretKey         string   `json:"secret_key"`
 	RequireSignedURLs bool     `json:"require_signed_urls"`
 	AllowedReferrers  []string `json:"allowed_referrers"`
@@ -33,7 +33,7 @@ func DefaultConfig() *Config {
 		MaxUploadSizeMB:   100,
 		CacheControl:      "public, max-age=60",
 		EnableGzip:        true,
-		APIKey:            "cdn-secret-api-key-change-me",
+		Password:          "cdn-secret-password-change-me",
 		SecretKey:         "hmac-signing-secret-change-me",
 		RequireSignedURLs: false,
 		AllowedReferrers:  []string{},
@@ -50,6 +50,14 @@ func Load(filePath string) (*Config, error) {
 		if data, err := os.ReadFile(filePath); err == nil {
 			if err := json.Unmarshal(data, cfg); err != nil {
 				return nil, err
+			}
+			// Preserve legacy "api_key" JSON field if "password" is not specified
+			var legacy struct {
+				Password *string `json:"password"`
+				APIKey   *string `json:"api_key"`
+			}
+			if err := json.Unmarshal(data, &legacy); err == nil && legacy.Password == nil && legacy.APIKey != nil && *legacy.APIKey != "" {
+				cfg.Password = *legacy.APIKey
 			}
 		} else if !os.IsNotExist(err) {
 			return nil, err
@@ -85,8 +93,10 @@ func Load(filePath string) (*Config, error) {
 	if gzip := os.Getenv("CDN_ENABLE_GZIP"); gzip != "" {
 		cfg.EnableGzip = gzip == "true" || gzip == "1"
 	}
-	if apiKey := os.Getenv("CDN_API_KEY"); apiKey != "" {
-		cfg.APIKey = apiKey
+	if password := os.Getenv("CDN_PASSWORD"); password != "" {
+		cfg.Password = password
+	} else if apiKey := os.Getenv("CDN_API_KEY"); apiKey != "" {
+		cfg.Password = apiKey
 	}
 	if secretKey := os.Getenv("CDN_SECRET_KEY"); secretKey != "" {
 		cfg.SecretKey = secretKey

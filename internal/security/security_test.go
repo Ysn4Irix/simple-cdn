@@ -95,12 +95,12 @@ func TestReferrerMiddleware(t *testing.T) {
 }
 
 func TestAuthGuard(t *testing.T) {
-	expectedKey := "test-secret-api-key"
+	expectedPassword := "test-custom-password"
 	nextHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	})
 
-	guard := AuthGuard(expectedKey, nextHandler)
+	guard := AuthGuard(expectedPassword, nextHandler)
 
 	// Missing auth header
 	reqNoAuth := httptest.NewRequest(http.MethodPost, "/api/upload", nil)
@@ -110,18 +110,27 @@ func TestAuthGuard(t *testing.T) {
 		t.Errorf("expected 401 Unauthorized, got %d", recNoAuth.Code)
 	}
 
-	// Valid X-API-Key
+	// Valid X-CDN-Password
+	reqPassword := httptest.NewRequest(http.MethodPost, "/api/upload", nil)
+	reqPassword.Header.Set("X-CDN-Password", expectedPassword)
+	recPassword := httptest.NewRecorder()
+	guard.ServeHTTP(recPassword, reqPassword)
+	if recPassword.Code != http.StatusOK {
+		t.Errorf("expected 200 OK with valid password header, got %d", recPassword.Code)
+	}
+
+	// Valid legacy X-API-Key fallback
 	reqAPIKey := httptest.NewRequest(http.MethodPost, "/api/upload", nil)
-	reqAPIKey.Header.Set("X-API-Key", expectedKey)
+	reqAPIKey.Header.Set("X-API-Key", expectedPassword)
 	recAPIKey := httptest.NewRecorder()
 	guard.ServeHTTP(recAPIKey, reqAPIKey)
 	if recAPIKey.Code != http.StatusOK {
-		t.Errorf("expected 200 OK with valid API key, got %d", recAPIKey.Code)
+		t.Errorf("expected 200 OK with legacy X-API-Key fallback, got %d", recAPIKey.Code)
 	}
 
 	// Valid Bearer token
 	reqBearer := httptest.NewRequest(http.MethodPost, "/api/upload", nil)
-	reqBearer.Header.Set("Authorization", "Bearer "+expectedKey)
+	reqBearer.Header.Set("Authorization", "Bearer "+expectedPassword)
 	recBearer := httptest.NewRecorder()
 	guard.ServeHTTP(recBearer, reqBearer)
 	if recBearer.Code != http.StatusOK {

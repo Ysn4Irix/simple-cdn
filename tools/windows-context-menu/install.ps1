@@ -35,7 +35,7 @@ if (-not (Test-Path $configFile)) {
     New-Item -ItemType Directory -Path $configDir -Force | Out-Null
     $defaultConfig = @{
         api_url = "http://localhost:8080"
-        api_key = "cdn-secret-api-key-change-me"
+        password = "cdn-secret-password-change-me"
         copy_to_clipboard = $true
     }
     $defaultConfig | ConvertTo-Json | Set-Content -Path $configFile -Force

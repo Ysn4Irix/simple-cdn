@@ -62,16 +62,16 @@ if (-not $config -or -not $config.api_url) {
     )
     if (-not $serverUrl) { exit 1 }
 
-    $apiKey = [Microsoft.VisualBasic.Interaction]::InputBox(
-        "Enter your CDN X-API-Key:",
+    $passwordInput = [Microsoft.VisualBasic.Interaction]::InputBox(
+        "Enter your custom CDN Password:",
         "Simple CDN Setup",
-        "cdn-secret-api-key-change-me"
+        "cdn-secret-password-change-me"
     )
-    if (-not $apiKey) { exit 1 }
+    if (-not $passwordInput) { exit 1 }
 
     $configObj = @{
         api_url = $serverUrl.TrimEnd('/')
-        api_key = $apiKey.Trim()
+        password = $passwordInput.Trim()
         copy_to_clipboard = $true
     }
 
@@ -80,7 +80,7 @@ if (-not $config -or -not $config.api_url) {
 }
 
 $apiUrl = $config.api_url.TrimEnd('/')
-$apiKey = $config.api_key
+$cdnPassword = if ($config.password) { $config.password } else { $config.api_key }
 $fileName = [System.IO.Path]::GetFileName($TargetFile)
 
 # 2. Upload using curl.exe
@@ -88,7 +88,7 @@ $uploadEndpoint = "$apiUrl/api/upload"
 
 try {
     $curlOutput = & "C:\Windows\System32\curl.exe" -s -X POST $uploadEndpoint `
-        -H "X-API-Key: $apiKey" `
+        -H "X-CDN-Password: $cdnPassword" `
         -F "file=@$TargetFile"
 
     if (-not $curlOutput) {
